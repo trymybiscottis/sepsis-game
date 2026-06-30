@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Alert Fires - AI Deterioration Scenario</title>
+<style>
+  :root {
+    --blue: #005eb8;
+    --blue-dark: #003087;
+    --blue-ink: #062a66;
+    --blue-soft: #e8f4fd;
+    --sky: #41b6e6;
+    --green: #009639;
+    --green-soft: #eef9f1;
+    --amber: #ffb81c;
+    --amber-soft: #fff7e5;
+    --red: #da291c;
+    --red-soft: #fff0ee;
+    --violet: #6b46c1;
+    --violet-soft: #f4f0ff;
+    --ink: #1d2733;
+    --muted: #4a6175;
+    --line: #d8e2eb;
+    --panel: #ffffff;
+    --page: #eef6fb;
+    --shadow: 0 18px 48px rgba(0, 48, 135, 0.14);
+    --soft-shadow: 0 8px 24px rgba(0, 48, 135, 0.10);
+    --radius: 18px;
+    --focus: 0 0 0 4px rgba(65, 182, 230, 0.38);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 18px;
+    font-family: Frutiger, Arial, Helvetica, sans-serif;
+    color: var(--ink);
+    line-height: 1.45;
+    background:
+      radial-gradient(circle at 12% 4%, rgba(65, 182, 230, 0.26), transparent 28rem),
+      linear-gradient(180deg, #eaf5fb 0%, #f8fbfd 62%, #eef6fb 100%);
+  }
+
+  button { font: inherit; }
+
+  button:focus-visible,
+  [tabindex]:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .app {
+    width: min(1180px, 100%);
+    margin: 0 auto;
+  }
+
+  .screen {
+    display: none;
+    animation: screenIn 0.28s ease both;
+  }
+
+  .screen.active { display: block; }
+
+  .surface {
+    overflow: hidden;
+    background: var(--panel);
+    border: 1px solid rgba(216, 226, 235, 0.94);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 12px 18px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    font-weight: 800;
+    letter-spacing: 0;
+    cursor: pointer;
+    transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .btn:hover:not(:disabled) { transform: translateY(-1px); }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .btn-primary {
+    color: #fff;
+    background: linear-gradient(135deg, var(--blue-dark), var(--blue));
+  }
+
+  .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #002261, #004f9e); }
+
+  .btn-secondary {
+    color: var(--blue);
+    background: #fff;
+    border-color: var(--blue);
+  }
+
+  .btn-secondary:hover:not(:disabled) { background: var(--blue-soft); }
+
+  .icon {
+    width: 22px;
+    height: 22px;
+    display: block;
+    flex: 0 0 auto;
+  }
+
+  .top-path {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.94);
+  }
+
+  .path-step {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 34px;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 800;
+  }
+
+  .path-step::after {
+    content: "";
+    position: absolute;
+    left: calc(50% + 44px);
+    right: calc(-50% + 44px);
+    top: 50%;
+    height: 2px;
+    background: #cdd9e5;
+  }
+
+  .path-step > span:not(.path-dot) {
+    position: relative;
+    z-index: 2;
+    padding: 0 8px;
+    background: rgba(255,255,255,0.94);
+  }
+
+  .path-step:last-child::after { display: none; }
+
+  .path-dot {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    color: var(--blue);
+    background: #eef4f8;
+    border: 1px solid #d9e5ee;
+    z-index: 1;
+  }
+
+  .path-dot .icon { width: 19px; height: 19px; }
+
+  .path-step.done .path-dot,
+  .path-step.active .path-dot {
+    color: #fff;
+    background: var(--blue);
+    border-color: var(--blue);
+  }
+
+  .path-step.done::after { background: var(--blue); }
+
+  .start-grid {
+    display: grid;
+    grid-template-columns: 0.95fr 1.25fr;
+    min-height: 640px;
+  }
+
+  .start-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 22px;
+    padding: 42px;
+    color: #fff;
+    background:
+      linear-gradient(150deg, rgba(0, 48, 135, 0.98), rgba(0, 94, 184, 0.96) 76%, rgba(65, 182, 230, 0.9)),
+      url("data:image/svg+xml,%3Csvg width='42' height='42' viewBox='0 0 42 42' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.08' stroke-width='2'%3E%3Cpath d='M21 8v26M8 21h26'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    padding: 7px 13px;
+    border: 1px solid rgba(255,255,255,0.34);
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.94);
+    font-size: 0.78rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  h1, h2, h3, p { margin-top: 0; }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2.65rem, 6vw, 4.55rem);
+    line-height: 0.98;
+    letter-spacing: 0;
+  }
+
+  .start-copy .lede {
+    max-width: 480px;
+    margin: 18px 0 0;
+    color: rgba(255,255,255,0.92);
+    font-size: clamp(1.02rem, 2vw, 1.2rem);
+  }
+
+  .start-cues {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .cue {
+    display: grid;
+    grid-template-columns: 42px 1fr;
+    gap: 12px;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 14px;
+    background: rgba(255,255,255,0.12);
+  }
+
+  .cue-icon {
+    width: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    color: #fff;
+    background: rgba(255,255,255,0.14);
+  }
+
+  .cue-icon .icon { width: 21px; height: 21px; }
+
+  .cue strong {
+    display: block;
+    color: #fff;
+    margin-bottom: 1px;
+  }
+
+  .cue > div > span {
+    display: block;
+    color: rgba(255,255,255,0.82);
+    font-size: 0.88rem;
+  }
+
+  .start-visual {
+    position: relative;
+    min-height: 580px;
+    padding: 28px;
+    background: linear-gradient(180deg, #f8fbfd, #edf7fc);
+  }
+
+  .patient-art {
+    position: relative;
+    min-height: 390px;
+    height: 54%;
+    overflow: hidden;
+    border-radius: 20px;
+    border: 1px solid rgba(216, 226, 235, 0.9);
+    box-shadow: var(--soft-shadow);
+    background-image: url("assets/the-alert-fires/mr-okafor-ward.jpg");
+    background-size: cover;
+    background-position: center;
+  }
+
+  .patient-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 58%, rgba(0, 48, 135, 0.28));
+    pointer-events: none;
+  }
+
+  .alert-chip {
+    position: absolute;
+    right: 22px;
+    top: 22px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 270px;
+    padding: 12px 14px;
+    border: 1px solid rgba(218, 41, 28, 0.22);
+    border-radius: 16px;
+    background: rgba(255,255,255,0.94);
+    box-shadow: 0 16px 42px rgba(218, 41, 28, 0.16);
+  }
+
+  .pulse-mark {
+    position: relative;
+    width: 46px;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    color: #fff;
+    background: var(--red);
+    flex: 0 0 auto;
+  }
+
+  .pulse-mark .icon { width: 23px; height: 23px; }
+
+  .pulse-mark::before,
+  .pulse-mark::after {
+    content: "";
+    position: absolute;
+    inset: -9px;
+    border-radius: inherit;
+    border: 2px solid rgba(218, 41, 28, 0.28);
+    animation: pulse 1.8s ease-out infinite;
+  }
+
+  .pulse-mark::after {
+    inset: -17px;
+    animation-delay: 0.38s;
+  }
+
+  .alert-chip small {
+    display: block;
+    color: var(--red);
+    font-size: 0.75rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .alert-chip strong {
+    display: block;
+    margin-top: 2px;
+    color: var(--blue-ink);
+    font-size: 1rem;
+  }
+
+  .instinct-panel {
+    margin-top: 18px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: var(--soft-shadow);
+  }
+
+  .section-label {
+    color: var(--blue);
+    font-size: 0.8rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .instinct-panel h2 {
+    margin: 2px 0 12px;
+    color: var(--blue-ink);
+    font-size: clamp(1.35rem, 3vw, 1.95rem);
+  }
+
+  .instinct-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .instinct-card,
+  .decision-card,
+  .evidence-card {
+    width: 100%;
+    text-align: left;
+    border: 2px solid var(--line);
+    background: #fff;
+    cursor: pointer;
+    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .instinct-card {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    align-content: stretch;
+    row-gap: 8px;
+    height: 100%;
+    min-height: 124px;
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .instinct-card:hover,
+  .decision-card:hover,
+  .evidence-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--sky);
+    box-shadow: 0 10px 24px rgba(0, 94, 184, 0.10);
+  }
+
+  .instinct-card.selected,
+  .decision-card.selected {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+  }
+
+  .instinct-card strong,
+  .decision-card strong,
+  .evidence-card strong {
+    display: block;
+    color: var(--blue-ink);
+    font-size: 0.98rem;
+    line-height: 1.25;
+  }
+
+  .instinct-card span,
+  .decision-card span {
+    display: block;
+    margin-top: 7px;
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+
+  .instinct-card span {
+    align-self: end;
+    margin-top: 0;
+    min-height: 2.55em;
+  }
+
+  .start-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .micro-feedback {
+    min-height: 21px;
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  .play-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(310px, 0.86fr) minmax(230px, 0.52fr);
+    gap: 18px;
+    align-items: start;
+    padding: 18px;
+    background: linear-gradient(180deg, #ffffff 0%, #f7fbfe 100%);
+  }
+
+  .patient-card,
+  .alert-panel,
+  .evidence-section,
+  .decision-panel,
+  .trail-panel {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--soft-shadow);
+  }
+
+  .patient-card {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    overflow: hidden;
+  }
+
+  .patient-visual {
+    min-height: 310px;
+    background-image:
+      linear-gradient(180deg, transparent 55%, rgba(0, 48, 135, 0.2)),
+      url("assets/the-alert-fires/mr-okafor-ward.jpg");
+    background-size: cover;
+    background-position: center 43%;
+  }
+
+  .patient-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .patient-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--blue-ink);
+    font-weight: 900;
+  }
+
+  .patient-name .icon { width: 20px; height: 20px; }
+
+  .patient-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    color: var(--muted);
+    background: #eef4f8;
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+
+  .tag.green {
+    color: #006b2a;
+    background: var(--green-soft);
+  }
+
+  .side-stack {
+    display: contents;
+  }
+
+  .alert-panel {
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+    overflow: hidden;
+    padding: 18px;
+  }
+
+  .alert-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 84% 28%, rgba(218, 41, 28, 0.13), transparent 8rem);
+    pointer-events: none;
+  }
+
+  .alert-content {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .alert-panel small {
+    display: block;
+    color: var(--red);
+    font-size: 0.8rem;
+    font-weight: 900;
+  }
+
+  .alert-panel h2 {
+    margin: 4px 0 4px;
+    color: var(--blue-ink);
+    font-size: 1.55rem;
+    line-height: 1.08;
+  }
+
+  .confidence {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  .confidence span {
+    width: 20px;
+    height: 13px;
+    border-radius: 3px;
+    background: #e3ebf2;
+  }
+
+  .confidence span.on { background: var(--red); }
+
+  .confidence-label {
+    margin-left: 8px;
+    color: var(--muted);
+    font-size: 0.84rem;
+    font-weight: 800;
+  }
+
+  .trend-panel {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: var(--soft-shadow);
+  }
+
+  .trend-panel h3 {
+    margin-bottom: 2px;
+    color: var(--blue-ink);
+    font-size: 1rem;
+  }
+
+  .trend-panel p {
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  .sparkline {
+    width: 100%;
+    height: 122px;
+  }
+
+  .trail-panel {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    padding: 16px;
+  }
+
+  .trail-panel h3 {
+    color: var(--blue-ink);
+    margin-bottom: 12px;
+    font-size: 1rem;
+  }
+
+  .trail-line {
+    position: relative;
+    display: grid;
+    gap: 14px;
+    margin-left: 11px;
+  }
+
+  .trail-line::before {
+    content: "";
+    position: absolute;
+    left: 9px;
+    top: 14px;
+    bottom: 14px;
+    width: 2px;
+    background: #dce7f0;
+  }
+
+  .trail-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+
+  .trail-node {
+    width: 20px;
+    height: 20px;
+    margin-left: 0;
+    margin-top: 2px;
+    border: 2px solid #c8d7e4;
+    border-radius: 50%;
+    background: #fff;
+    z-index: 1;
+  }
+
+  .trail-item.done .trail-node {
+    border-color: var(--blue);
+    background: var(--blue);
+  }
+
+  .trail-item strong {
+    display: block;
+    color: var(--blue-ink);
+    font-size: 0.9rem;
+  }
+
+  .evidence-section {
+    grid-column: 1 / -1;
+    padding: 18px;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+
+  .section-head h2 {
+    margin: 2px 0 0;
+    color: var(--blue-ink);
+    font-size: clamp(1.35rem, 3vw, 1.95rem);
+  }
+
+  .section-head p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  .evidence-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .evidence-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 252px;
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .evidence-card.open {
+    border-color: var(--green);
+    background: var(--green-soft);
+  }
+
+  .evidence-card.locked {
+    background: #fbfdff;
+  }
+
+  .evidence-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .evidence-icon {
+    width: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 13px;
+  }
+
+  .evidence-icon .icon { width: 21px; height: 21px; }
+
+  .evidence-icon.green { color: var(--green); background: var(--green-soft); }
+  .evidence-icon.blue { color: var(--blue); background: var(--blue-soft); }
+  .evidence-icon.amber { color: #a05b00; background: var(--amber-soft); }
+  .evidence-icon.violet { color: var(--violet); background: var(--violet-soft); }
+
+  .evidence-card.open .evidence-icon {
+    background: rgba(255,255,255,0.74);
+    box-shadow: inset 0 0 0 1px rgba(0, 150, 57, 0.14);
+  }
+
+  .lock {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: var(--muted);
+    background: #eef4f8;
+  }
+
+  .lock .icon { width: 17px; height: 17px; }
+
+  .evidence-card.open .lock {
+    color: #fff;
+    background: var(--green);
+  }
+
+  .evidence-visual {
+    height: 86px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 11px 0;
+    overflow: hidden;
+    border-radius: 13px;
+    background: #f7fbfe;
+    border: 1px solid #e2edf5;
+  }
+
+  .mini-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .evidence-card strong { margin-bottom: 4px; }
+
+  .evidence-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+
+  .evidence-reveal {
+    display: block;
+    min-height: 76px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid transparent;
+    color: var(--ink);
+    font-size: 0.88rem;
+    font-weight: 700;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.18s ease, border-color 0.18s ease;
+  }
+
+  .evidence-card.open .evidence-reveal {
+    border-top-color: rgba(0, 150, 57, 0.22);
+    opacity: 1;
+    visibility: visible;
+    animation: revealIn 0.22s ease both;
+  }
+
+  .decision-panel {
+    grid-column: 1 / -1;
+    padding: 18px;
+  }
+
+  .decision-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .decision-card {
+    min-height: 116px;
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .decision-panel .actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .debrief-hero {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 20px;
+    padding: 28px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--blue-dark), var(--blue));
+  }
+
+  .debrief-hero h1 {
+    font-size: clamp(2rem, 5vw, 3.7rem);
+  }
+
+  .debrief-hero p {
+    max-width: 630px;
+    margin: 12px 0 0;
+    color: rgba(255,255,255,0.9);
+    font-size: 1.02rem;
+  }
+
+  .debrief-path {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    align-content: center;
+  }
+
+  .debrief-path .path-card {
+    padding: 14px 10px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 14px;
+    background: rgba(255,255,255,0.12);
+  }
+
+  .path-card .path-dot {
+    margin: 0 auto 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--blue);
+    background: #fff;
+  }
+
+  .path-card strong {
+    display: block;
+    color: #fff;
+    font-size: 0.86rem;
+  }
+
+  .path-card > span:not(.path-dot) {
+    display: block;
+    margin-top: 3px;
+    color: rgba(255,255,255,0.82);
+    font-size: 0.76rem;
+  }
+
+  .debrief-body {
+    padding: 22px;
+  }
+
+  .debrief-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .summary-card {
+    min-height: 138px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: var(--soft-shadow);
+  }
+
+  .summary-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 9px;
+  }
+
+  .summary-title strong {
+    color: var(--blue-ink);
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  .summary-mark {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    color: var(--blue);
+    background: var(--blue-soft);
+    flex: 0 0 auto;
+  }
+
+  .summary-mark .icon { width: 17px; height: 17px; }
+
+  .summary-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .takeaway {
+    display: grid;
+    grid-template-columns: 54px 1fr;
+    gap: 14px;
+    align-items: center;
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid #f3d889;
+    border-radius: 16px;
+    background: var(--amber-soft);
+    color: #5d4100;
+  }
+
+  .takeaway .pulse-mark {
+    justify-self: center;
+  }
+
+  .takeaway strong {
+    display: block;
+    color: #5d4100;
+  }
+
+  .debrief-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+  }
+
+  @keyframes screenIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes revealIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    from { opacity: 0.82; transform: scale(0.78); }
+    to { opacity: 0; transform: scale(1.38); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+
+  @media (max-width: 980px) {
+    body { padding: 10px; }
+    .start-grid,
+    .play-grid,
+    .debrief-hero {
+      grid-template-columns: 1fr;
+    }
+    .patient-card,
+    .alert-panel,
+    .trend-panel,
+    .trail-panel {
+      grid-column: auto;
+      grid-row: auto;
+    }
+    .side-stack {
+      display: grid;
+      gap: 14px;
+    }
+    .start-copy { padding: 30px 24px; }
+    .start-visual { min-height: auto; }
+    .patient-art { min-height: 320px; }
+    .evidence-grid { grid-template-columns: repeat(2, 1fr); }
+    .debrief-summary { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 700px) {
+    body { padding: 0; background: var(--page); }
+    .app { width: 100%; }
+    .surface { border-radius: 0; min-height: 100vh; }
+    .top-path {
+      grid-template-columns: repeat(4, auto);
+      justify-content: space-between;
+      gap: 6px;
+      padding: 12px;
+      overflow: hidden;
+    }
+    .path-step {
+      font-size: 0;
+      justify-content: center;
+    }
+    .path-step::after { display: none; }
+    .path-step > span:not(.path-dot) { display: none; }
+    .path-dot { width: 38px; height: 38px; }
+    .start-copy { min-height: 260px; }
+    .start-copy .lede { font-size: 1rem; }
+    .start-cues { display: none; }
+    .start-visual { padding: 16px; }
+    .patient-art { min-height: 260px; }
+    .alert-chip {
+      left: 14px;
+      right: 14px;
+      top: auto;
+      bottom: 14px;
+      max-width: none;
+    }
+    .instinct-panel {
+      margin-top: 14px;
+      padding: 14px;
+    }
+    .instinct-grid,
+    .evidence-grid,
+    .decision-grid,
+    .debrief-path {
+      grid-template-columns: 1fr;
+    }
+    .instinct-card span {
+      align-self: start;
+      min-height: auto;
+    }
+    .play-grid { padding: 12px; }
+    .patient-visual { min-height: 240px; }
+    .patient-strip {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .section-head {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .evidence-card { min-height: auto; }
+    .evidence-visual { height: 78px; }
+    .decision-panel .actions,
+    .debrief-actions,
+    .start-actions {
+      align-items: stretch;
+      flex-direction: column;
+    }
+    .btn { width: 100%; }
+    .debrief-hero,
+    .debrief-body {
+      padding: 18px;
+    }
+    .takeaway { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="sr-only" id="liveRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <section class="screen active" id="screen-start" aria-labelledby="startTitle">
+    <div class="surface">
+      <div class="start-grid">
+        <div class="start-copy">
+          <div>
+            <div class="brand">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M6 10h12M8 6l8 12M16 6 8 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              AI for healthcare workers
+            </div>
+            <h1 id="startTitle" style="margin-top:22px;">The Alert Fires</h1>
+            <p class="lede">A calm clinical mini-game about AI alerts, judgement, and looking before deciding.</p>
+          </div>
+
+          <div class="start-cues" aria-label="What you will do">
+            <div class="cue">
+              <span class="cue-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+              <div><strong>Notice</strong><span>Catch your first instinct.</span></div>
+            </div>
+            <div class="cue">
+              <span class="cue-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h3l2-5 4 10 2-5h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <div><strong>Look</strong><span>Open the evidence cards.</span></div>
+            </div>
+            <div class="cue">
+              <span class="cue-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5ZM3 16l9 5 9-5M3 12l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+              <div><strong>Explain</strong><span>Build a judgement trail.</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="start-visual">
+          <div class="patient-art" role="img" aria-label="Illustration of Mr Okafor sitting comfortably in a ward bed with an alert monitor nearby.">
+            <div class="alert-chip">
+              <span class="pulse-mark" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01M10.3 4.4 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.4a2 2 0 0 0-3.4 0Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span><small>AI alert</small><strong>Possible deterioration</strong></span>
+            </div>
+          </div>
+
+          <div class="instinct-panel">
+            <span class="section-label">First move</span>
+            <h2>Mr Okafor looks well. What is your instinct?</h2>
+            <div class="instinct-grid" role="group" aria-label="Choose your first instinct">
+              <button class="instinct-card" id="instinct-accept" type="button" onclick="chooseInstinct('accept')">
+                <strong>Escalate now</strong>
+                <span>The screen has flagged him.</span>
+              </button>
+              <button class="instinct-card" id="instinct-dismiss" type="button" onclick="chooseInstinct('dismiss')">
+                <strong>Dismiss it</strong>
+                <span>He looks comfortable.</span>
+              </button>
+              <button class="instinct-card" id="instinct-look" type="button" onclick="chooseInstinct('look')">
+                <strong>Look closer</strong>
+                <span>Use the alert as a prompt.</span>
+              </button>
+            </div>
+            <div class="start-actions">
+              <div class="micro-feedback" id="instinctFeedback" aria-live="polite">Choose one to begin.</div>
+              <button class="btn btn-primary" id="beginBtn" type="button" onclick="goTo('screen-play')" disabled>
+                Review the evidence
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-play" aria-labelledby="playTitle">
+    <div class="surface">
+      <nav class="top-path" aria-label="Progress">
+        <div class="path-step done" id="path-notice"><span class="path-dot"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><span>Notice</span></div>
+        <div class="path-step active" id="path-look"><span class="path-dot"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.3-4.3M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Look</span></div>
+        <div class="path-step" id="path-decide"><span class="path-dot"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20h12M8 20l4-14 4 14M5 8h14M5 8l-3 6a3 3 0 0 0 6 0L5 8ZM19 8l-3 6a3 3 0 0 0 6 0l-3-6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Decide</span></div>
+        <div class="path-step" id="path-reflect"><span class="path-dot"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span>Reflect</span></div>
+      </nav>
+
+      <div class="play-grid">
+        <section class="patient-card" aria-label="Patient context">
+          <div class="patient-visual" role="img" aria-label="Mr Okafor appears comfortable in a ward bed."></div>
+          <div class="patient-strip">
+            <div class="patient-name">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              Mr Okafor
+            </div>
+            <div class="patient-tags">
+              <span class="tag">Ward patient</span>
+              <span class="tag green">Comfortable, talking</span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="side-stack">
+          <section class="alert-panel" aria-label="AI alert">
+            <div class="alert-content">
+              <div>
+                <small>AI alert</small>
+                <h2>Possible deterioration</h2>
+                <div class="confidence" aria-label="Model confidence high">
+                  <span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span>
+                  <span class="confidence-label">High</span>
+                </div>
+              </div>
+              <span class="pulse-mark" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01M10.3 4.4 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.4a2 2 0 0 0-3.4 0Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </div>
+          </section>
+
+          <section class="trend-panel" aria-label="Observations trend">
+            <h3>Observations trend</h3>
+            <p>Last 2 hours</p>
+            <svg class="sparkline" viewBox="0 0 360 130" role="img" aria-label="Trend line gradually rising towards now">
+              <defs>
+                <linearGradient id="lineGrad" x1="0" x2="1" y1="0" y2="0">
+                  <stop offset="0%" stop-color="#005eb8"/>
+                  <stop offset="78%" stop-color="#005eb8"/>
+                  <stop offset="100%" stop-color="#da291c"/>
+                </linearGradient>
+              </defs>
+              <g stroke="#e5edf3" stroke-width="1">
+                <path d="M28 22H340M28 54H340M28 86H340"/>
+              </g>
+              <path d="M32 88 C70 82 78 68 118 69 S176 68 205 72 242 62 270 60 303 50 330 42" fill="none" stroke="url(#lineGrad)" stroke-width="5" stroke-linecap="round"/>
+              <g fill="#005eb8">
+                <circle cx="32" cy="88" r="5"/><circle cx="94" cy="70" r="5"/><circle cx="156" cy="68" r="5"/><circle cx="218" cy="70" r="5"/><circle cx="270" cy="60" r="5"/>
+              </g>
+              <circle cx="330" cy="42" r="7" fill="#da291c"/>
+              <g fill="#4a6175" font-size="13" font-weight="700">
+                <text x="20" y="118">-2h</text><text x="94" y="118">-90m</text><text x="160" y="118">-60m</text><text x="232" y="118">-30m</text><text x="312" y="118">Now</text>
+              </g>
+            </svg>
+          </section>
+
+          <section class="trail-panel" aria-label="Judgement trail">
+            <h3>Investigation path</h3>
+            <div class="trail-line" id="trailLine">
+              <div class="trail-item done" data-trail="received"><span class="trail-node"></span><span><strong>Alert received</strong>Just now</span></div>
+              <div class="trail-item" data-trail="bedside"><span class="trail-node"></span><span><strong>Bedside</strong>Not checked yet</span></div>
+              <div class="trail-item" data-trail="trend"><span class="trail-node"></span><span><strong>Trend</strong>Not checked yet</span></div>
+              <div class="trail-item" data-trail="trigger"><span class="trail-node"></span><span><strong>Trigger</strong>Not checked yet</span></div>
+              <div class="trail-item" data-trail="data"><span class="trail-node"></span><span><strong>Data</strong>Not checked yet</span></div>
+              <div class="trail-item" data-trail="decision"><span class="trail-node"></span><span><strong>Judgement</strong>Waiting</span></div>
+            </div>
+          </section>
+        </aside>
+
+        <section class="evidence-section" aria-labelledby="playTitle">
+          <div class="section-head">
+            <div>
+              <span class="section-label">Review the evidence</span>
+              <h2 id="playTitle">Open the cards in any order.</h2>
+            </div>
+            <p id="evidenceCount">0 of 4 viewed</p>
+          </div>
+
+          <div class="evidence-grid">
+            <button class="evidence-card locked" id="evidence-bedside" type="button" aria-expanded="false" onclick="toggleEvidence('bedside')">
+              <div class="evidence-top">
+                <span class="evidence-icon green"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+                <span class="lock" aria-hidden="true"></span>
+              </div>
+              <strong>Bedside impression</strong>
+              <div class="evidence-visual"><img class="mini-img" src="assets/the-alert-fires/mr-okafor-ward.jpg" alt=""></div>
+              <p>Looks well, talking in full sentences.</p>
+              <div class="evidence-reveal">Reassuring matters. It does not fully rule out early deterioration.</div>
+            </button>
+
+            <button class="evidence-card locked" id="evidence-trend" type="button" aria-expanded="false" onclick="toggleEvidence('trend')">
+              <div class="evidence-top">
+                <span class="evidence-icon blue"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16h3l3-8 4 10 3-6h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="lock" aria-hidden="true"></span>
+              </div>
+              <strong>Observations trend</strong>
+              <div class="evidence-visual">
+                <svg viewBox="0 0 240 92" width="100%" height="100%" aria-hidden="true">
+                  <path d="M15 72 C55 65 60 50 92 51 S130 50 150 55 176 44 198 40 216 29 228 25" fill="none" stroke="#005eb8" stroke-width="4" stroke-linecap="round"/>
+                  <circle cx="228" cy="25" r="6" fill="#da291c"/>
+                </svg>
+              </div>
+              <p>Several small changes are drifting together.</p>
+              <div class="evidence-reveal">No single dramatic number, but the direction of travel has changed.</div>
+            </button>
+
+            <button class="evidence-card locked" id="evidence-trigger" type="button" aria-expanded="false" onclick="toggleEvidence('trigger')">
+              <div class="evidence-top">
+                <span class="evidence-icon amber"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="lock" aria-hidden="true"></span>
+              </div>
+              <strong>Alert trigger</strong>
+              <div class="evidence-visual"><img class="mini-img" src="assets/the-alert-fires/ai-alert-monitor.jpg" alt=""></div>
+              <p>Not a verdict: a cluster of signals.</p>
+              <div class="evidence-reveal">The alert drew on trend, recent notes, and a new abnormal result.</div>
+            </button>
+
+            <button class="evidence-card locked" id="evidence-data" type="button" aria-expanded="false" onclick="toggleEvidence('data')">
+              <div class="evidence-top">
+                <span class="evidence-icon violet"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 3h4v15H4V6h4l1-3ZM8 11h8M8 15h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span class="lock" aria-hidden="true"></span>
+              </div>
+              <strong>Data and context</strong>
+              <div class="evidence-visual">
+                <svg viewBox="0 0 220 92" width="100%" height="100%" aria-hidden="true">
+                  <rect x="65" y="12" width="70" height="68" rx="8" fill="#fff" stroke="#6b46c1" stroke-width="3"/>
+                  <path d="M82 31h36M82 45h36M82 59h25" stroke="#6b46c1" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="142" cy="65" r="18" fill="#f4f0ff" stroke="#6b46c1" stroke-width="3"/>
+                  <path d="M142 53v13l9 5" stroke="#6b46c1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <p>Recent, plausible, still needs interpretation.</p>
+              <div class="evidence-reveal">No obvious stale entry or typo, but the tool cannot judge the whole person.</div>
+            </button>
+          </div>
+        </section>
+
+        <section class="decision-panel" aria-label="Make a judgement">
+          <div class="section-head">
+            <div>
+              <span class="section-label">Make a judgement</span>
+              <h2>What do you do next?</h2>
+            </div>
+            <p id="decisionHint">Choose the move you could explain.</p>
+          </div>
+
+          <div class="decision-grid">
+            <button class="decision-card" id="decision-act" type="button" onclick="chooseDecision('act')">
+              <strong>Act on the alert</strong>
+              <span>Escalate because the screen says risk has changed.</span>
+            </button>
+            <button class="decision-card" id="decision-dismiss" type="button" onclick="chooseDecision('dismiss')">
+              <strong>Dismiss the alert</strong>
+              <span>Override because Mr Okafor looks comfortable.</span>
+            </button>
+            <button class="decision-card" id="decision-reasoned" type="button" onclick="chooseDecision('reasoned')">
+              <strong>Reasoned review</strong>
+              <span>Use the alert, patient, trend and data together.</span>
+            </button>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-secondary" type="button" onclick="goTo('screen-start')">Back to start</button>
+            <button class="btn btn-primary" id="reflectBtn" type="button" onclick="renderDebrief(); goTo('screen-debrief')" disabled>
+              Reflect on the moment
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-debrief" aria-labelledby="debriefTitle">
+    <div class="surface">
+      <div class="debrief-hero">
+        <div>
+          <h1 id="debriefTitle">The point is the habit</h1>
+          <p>The alert is a prompt to look, not a verdict. The safest move is the one you can explain.</p>
+        </div>
+        <div class="debrief-path" aria-label="Your judgement trail">
+          <div class="path-card"><span class="path-dot"><svg class="icon" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><strong>Paused</strong><span>Instinct noticed</span></div>
+          <div class="path-card"><span class="path-dot"><svg class="icon" viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4Z" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><strong>Looked</strong><span id="lookedCount">0 sources</span></div>
+          <div class="path-card"><span class="path-dot"><svg class="icon" viewBox="0 0 24 24"><path d="M6 20h12M8 20l4-14 4 14M5 8h14" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><strong>Decided</strong><span>Judgement made</span></div>
+          <div class="path-card"><span class="path-dot"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8Z" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><strong>Explained</strong><span>Rationale visible</span></div>
+        </div>
+      </div>
+
+      <div class="debrief-body">
+        <div class="debrief-summary">
+          <div class="summary-card">
+            <div class="summary-title"><span class="summary-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><strong>Pause</strong></div>
+            <p id="instinctSummary">You noticed your first pull.</p>
+          </div>
+          <div class="summary-card">
+            <div class="summary-title"><span class="summary-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><strong>Look</strong></div>
+            <p id="trailSummary">You checked the evidence.</p>
+          </div>
+          <div class="summary-card">
+            <div class="summary-title"><span class="summary-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><strong>Explain</strong></div>
+            <p id="decisionSummary">You made a judgement.</p>
+          </div>
+        </div>
+
+        <div class="takeaway">
+          <span class="pulse-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01M10.3 4.4 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.4a2 2 0 0 0-3.4 0Z" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+          <div><strong>Takeaway</strong> Use alerts as prompts, not verdicts. Keep the tool's signal and your judgement in the same conversation.</div>
+        </div>
+
+        <div class="debrief-actions">
+          <button class="btn btn-secondary" type="button" onclick="goTo('screen-play')">Review the evidence</button>
+          <button class="btn btn-primary" type="button" onclick="restart()">Try scenario again</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const state = {
+    instinct: null,
+    decision: null,
+    opened: new Set()
+  };
+
+  const lockedIcon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8a4 4 0 1 1 8 0v3M6 11h12v10H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  const viewedIcon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  const instinctText = {
+    accept: "You noticed the safety prompt.",
+    dismiss: "You noticed the bedside picture.",
+    look: "You held both signals in mind."
+  };
+
+  const instinctSummary = {
+    accept: "Your first pull was to act because the system flagged risk.",
+    dismiss: "Your first pull was to dismiss because Mr Okafor looked well.",
+    look: "Your first pull was to use the alert as a prompt to look closer."
+  };
+
+  const decisionSummary = {
+    act: "You chose to act directly on the alert.",
+    dismiss: "You chose to stand down because the patient looked comfortable.",
+    reasoned: "You chose a reasoned review using the alert, patient, trend and data together."
+  };
+
+  const evidenceTrail = {
+    bedside: "Reassuring appearance checked.",
+    trend: "Observation drift checked.",
+    trigger: "Alert trigger checked.",
+    data: "Data context checked."
+  };
+
+  const evidenceLabels = {
+    bedside: "bedside impression",
+    trend: "observations trend",
+    trigger: "alert trigger",
+    data: "data and context"
+  };
+
+  function goTo(id) {
+    document.querySelectorAll(".screen").forEach(screen => screen.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    announce(document.getElementById(id).querySelector("h1, h2")?.textContent || "Screen changed");
+  }
+
+  function announce(message) {
+    document.getElementById("liveRegion").textContent = message;
+  }
+
+  function chooseInstinct(choice) {
+    state.instinct = choice;
+    document.querySelectorAll(".instinct-card").forEach(card => card.classList.remove("selected"));
+    document.getElementById("instinct-" + choice).classList.add("selected");
+    document.getElementById("instinctFeedback").textContent = instinctText[choice];
+    document.getElementById("beginBtn").disabled = false;
+    announce("First instinct selected.");
+  }
+
+  function toggleEvidence(key) {
+    const card = document.getElementById("evidence-" + key);
+    if (state.opened.has(key)) {
+      state.opened.delete(key);
+      card.classList.remove("open");
+      card.classList.add("locked");
+      card.setAttribute("aria-expanded", "false");
+      setCardStatus(card, false);
+    } else {
+      state.opened.add(key);
+      card.classList.add("open");
+      card.classList.remove("locked");
+      card.setAttribute("aria-expanded", "true");
+      setCardStatus(card, true);
+    }
+    updateEvidence();
+  }
+
+  function setCardStatus(card, isOpen) {
+    const badge = card.querySelector(".lock");
+    if (!badge) return;
+    badge.innerHTML = isOpen ? viewedIcon : lockedIcon;
+  }
+
+  function updateEvidence() {
+    const opened = Array.from(state.opened);
+    document.getElementById("evidenceCount").textContent = opened.length + " of 4 viewed";
+    Object.keys(evidenceTrail).forEach(key => {
+      const item = document.querySelector('[data-trail="' + key + '"]');
+      if (!item) return;
+      if (state.opened.has(key)) {
+        item.classList.add("done");
+        item.querySelector("span:last-child").innerHTML = "<strong>" + trailTitle(key) + "</strong>" + evidenceTrail[key];
+      } else {
+        item.classList.remove("done");
+        item.querySelector("span:last-child").innerHTML = "<strong>" + trailTitle(key) + "</strong>Not checked yet";
+      }
+    });
+    announce(opened.length + " evidence card" + (opened.length === 1 ? "" : "s") + " viewed.");
+  }
+
+  function trailTitle(key) {
+    return ({ bedside: "Bedside", trend: "Trend", trigger: "Trigger", data: "Data" })[key];
+  }
+
+  function chooseDecision(choice) {
+    state.decision = choice;
+    document.querySelectorAll(".decision-card").forEach(card => card.classList.remove("selected"));
+    document.getElementById("decision-" + choice).classList.add("selected");
+    document.getElementById("reflectBtn").disabled = false;
+    document.getElementById("path-decide").classList.add("done");
+    const item = document.querySelector('[data-trail="decision"]');
+    item.classList.add("done");
+    item.querySelector("span:last-child").innerHTML = "<strong>Judgement</strong>Decision ready to explain.";
+    document.getElementById("decisionHint").textContent = "Decision recorded. Now reflect on the reasoning.";
+    announce("Judgement selected.");
+  }
+
+  function renderDebrief() {
+    const opened = Array.from(state.opened);
+    document.getElementById("instinctSummary").textContent = instinctSummary[state.instinct] || "You noticed the alert moment.";
+    document.getElementById("decisionSummary").textContent = decisionSummary[state.decision] || "You made a judgement.";
+    document.getElementById("lookedCount").textContent = opened.length + " source" + (opened.length === 1 ? "" : "s");
+    document.getElementById("trailSummary").textContent = opened.length
+      ? "You looked at " + opened.map(key => evidenceLabels[key]).join(", ") + "."
+      : "You moved to judgement without opening the evidence cards.";
+  }
+
+  function restart() {
+    state.instinct = null;
+    state.decision = null;
+    state.opened.clear();
+    document.querySelectorAll(".selected").forEach(el => el.classList.remove("selected"));
+    document.querySelectorAll(".evidence-card").forEach(card => {
+      card.classList.remove("open");
+      card.classList.add("locked");
+      card.setAttribute("aria-expanded", "false");
+      setCardStatus(card, false);
+    });
+    document.getElementById("instinctFeedback").textContent = "Choose one to begin.";
+    document.getElementById("beginBtn").disabled = true;
+    document.getElementById("reflectBtn").disabled = true;
+    document.getElementById("decisionHint").textContent = "Choose the move you could explain.";
+    document.getElementById("path-decide").classList.remove("done");
+    const decisionTrail = document.querySelector('[data-trail="decision"]');
+    decisionTrail.classList.remove("done");
+    decisionTrail.querySelector("span:last-child").innerHTML = "<strong>Judgement</strong>Waiting";
+    updateEvidence();
+    goTo("screen-start");
+  }
+
+  document.querySelectorAll(".evidence-card").forEach(card => setCardStatus(card, false));
+</script>
+</body>
+</html>
